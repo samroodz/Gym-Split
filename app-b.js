@@ -237,19 +237,32 @@ function renderLibrary(M){
   else M.append(el("button",{class:"primary",onclick:()=>{setView({editing:"new"});window.scrollTo(0,0)}},"+ New exercise"));
   const q=el("input",{type:"search",id:"lib-search",class:"search",placeholder:"Search exercises or notes","aria-label":"Search exercises",autocomplete:"off"});
   const mf=el("select",{id:"lib-muscle","aria-label":"Muscle group"},opts([["","All muscle groups"],...MUSCLES.map(m=>[m,m])],view.muscle||""));
-  const L=el("div",{class:"list"}),cards=[],empty=el("p",{class:"empty",hidden:""},"No exercises match.");
-  allIds().forEach(id=>{
-    const tag=state.library[id]?(BASE[id]?"Edited":"Yours"):null, su=state.setup&&state.setup[id];
+  const L=el("div",{class:"libgroups"}),cards=[],empty=el("p",{class:"empty",hidden:""},"No exercises match.");
+  // which workouts each exercise is in (this block)
+  const inDays={};P().days.forEach((d,i)=>dayIds(d).forEach(k=>{const r=refOf(k);(inDays[r]=inDays[r]||[]);if(!inDays[r].includes(i))inDays[r].push(i)}));
+  const dayName=i=>{const d=P().days[i];return d.short+" "+(d.title||"")};
+  const sort=view.libSort||"az";
+  const seg=el("div",{class:"seg",role:"group","aria-label":"Sort exercises"},[["az","A–Z"],["muscle","Muscle"],["workout","Workout"]].map(([v,t])=>el("button",{"aria-pressed":String(sort===v),onclick:()=>{view.libSort=v;lsSet("gs-view",view);render()}},t)));
+  const card=id=>{const tag=state.library[id]?(BASE[id]?"Edited":"Yours"):null,su=state.setup&&state.setup[id],wk=(inDays[id]||[]).map(i=>P().days[i].short).join(" ");
     const c=el("div",{class:"ex libcard"},
       el("div",{class:"name"},LX(id).name,tag?el("span",{class:"tag"},tag):null),
       el("button",{class:"linkbtn",onclick:()=>{confirmPB=null;setView({editing:id});window.scrollTo(0,0)}},"Edit"),
-      el("p",{class:"note"},el("span",{class:"mchip"},muscleOf(id))," ",libSummary(id)),
+      el("p",{class:"note"},el("span",{class:"mchip"},muscleOf(id)),wk?el("span",{class:"mchip wk"},wk):null," ",libSummary(id)),
       su?el("p",{class:"setupline"},el("b",null,"Setup: "),su):null);
-    cards.push({c,id});L.append(c)});
+    cards.push({c,id});return c};
+  let sections;
+  if(sort==="muscle"){sections=MUSCLES.map(m=>({h:m,ids:allIds().filter(id=>muscleOf(id)===m)}))}
+  else if(sort==="workout"){sections=P().days.map((d,i)=>({h:dayName(i),ids:dayIds(d).map(k=>refOf(k)).filter((r,j,a)=>a.indexOf(r)===j&&(BASE[r]||state.library[r]))}));
+    sections.push({h:"Not in a workout this block",ids:allIds().filter(id=>!inDays[id])})}
+  else sections=[{h:null,ids:allIds()}];
+  const secs=sections.filter(s=>s.ids.length).map(s=>{const g=el("div",{class:"list"});s.ids.forEach(id=>g.append(card(id)));
+    const wrap=el("section",{class:"libsec"},s.h?el("div",{class:"sechead"},s.h):null,g);return {wrap,g}});
+  secs.forEach(s=>L.append(s.wrap));
   const filter=()=>{const t=q.value.trim().toLowerCase(),mu=mf.value;let n=0;
-    cards.forEach(({c,id})=>{const hit=(!mu||muscleOf(id)===mu)&&(!t||LX(id).name.toLowerCase().includes(t)||((state.setup||{})[id]||"").toLowerCase().includes(t));c.hidden=!hit;if(hit)n++});empty.hidden=n>0};
+    cards.forEach(({c,id})=>{const hit=(!mu||muscleOf(id)===mu)&&(!t||LX(id).name.toLowerCase().includes(t)||((state.setup||{})[id]||"").toLowerCase().includes(t));c.hidden=!hit;if(hit)n++});
+    secs.forEach(s=>{s.wrap.hidden=![...s.g.children].some(c=>!c.hidden)});empty.hidden=n>0};
   q.addEventListener("input",filter);mf.addEventListener("change",()=>{view.muscle=mf.value;lsSet("gs-view",view);filter()});
-  M.append(el("div",{class:"libfilters"},q,mf),L,empty);filter();
+  M.append(el("div",{class:"libfilters"},q,mf),seg,L,empty);filter();
 }
 
 // ---------- Save (on this phone) ----------

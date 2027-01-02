@@ -246,6 +246,11 @@ button.pbname{flex:1;border:0;background:none;text-align:left;font-weight:600;fo
 .libcard .linkbtn{grid-column:2;grid-row:1}
 .libcard .note,.libcard .setupline{grid-column:1/-1}
 .libcard[hidden]{display:none}
+.mchip.wk{color:var(--accent);margin-left:4px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--fill);border-radius:10px;padding:2px;margin:0 0 6px}
+.seg button{border:0;background:none;border-radius:8px;font-size:15px;font-weight:600;min-height:36px;color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.libgroups .libsec:first-child .sechead{margin-top:10px}
 .tag{margin-left:8px;font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--fill);color:var(--accent);vertical-align:2px}
 .mchip{display:inline-block;font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--fill);color:var(--ink)}
 main>.primary{width:100%}
